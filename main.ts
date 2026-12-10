@@ -5,19 +5,29 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-// The letter is built from its three beats so each can be read on
-// its own: the address, the 2 a.m. memory with what it cost, and
-// the rule the writer now lives by, signed off to the future self.
-const ADDRESS = "Dear future me,";
-const MEMORY =
-  "Remember refreshing the chart at 2 a.m. while your rent sat in a coin " +
-  "whose whitepaper you never opened. It fell 40% by breakfast; the loss " +
-  "hurt less than knowing you had rented out your judgment to a group chat.";
-const RULE =
-  "Before any buy now, write why, what would prove you wrong, and when " +
-  "you will walk away. If you cannot, close the app and sleep.";
-const SIGNOFF = "— Past you";
-const LETTER = [ADDRESS, MEMORY, RULE, SIGNOFF].join("\n");
+// The letter is assembled from named beats so each part can be
+// checked on its own before joining: the address, the 2 a.m. memory
+// with what it cost, the rule the writer now lives by, and the
+// sign-off to the future self. Order here is the order on the page.
+const BEATS = [
+  { name: "address", text: "Dear future me," },
+  {
+    name: "memory",
+    text:
+      "Remember refreshing the chart at 2 a.m. while your rent sat in a coin " +
+      "whose whitepaper you never opened. It fell 40% by breakfast; the loss " +
+      "hurt less than knowing you had rented out your judgment to a group chat.",
+  },
+  {
+    name: "rule",
+    text:
+      "Before any buy now, write why, what would prove you wrong, and when " +
+      "you will walk away. If you cannot, close the app and sleep.",
+  },
+  { name: "signoff", text: "— Past you" },
+] as const;
+
+const LETTER = BEATS.map((beat) => beat.text).join("\n");
 
 const GATE_MIN = 1;
 const GATE_MAX = 500;
@@ -29,11 +39,32 @@ function assertLetter(text: string): number {
       `letter must be ${GATE_MIN}-${GATE_MAX} characters, got ${length}`,
     );
   }
+  if (text !== text.trim()) {
+    throw new Error("letter must not carry leading or trailing whitespace");
+  }
+  // Every beat must survive assembly, in order, exactly once.
+  let cursor = 0;
+  for (const beat of BEATS) {
+    const at = text.indexOf(beat.text, cursor);
+    if (at < 0) {
+      throw new Error(`letter is missing its ${beat.name} beat`);
+    }
+    cursor = at + beat.text.length;
+  }
   if (!text.startsWith("Dear future me,") || !text.endsWith("Past you")) {
     throw new Error("letter must open and close as a letter");
   }
-  if (!text.includes("whitepaper") || !text.includes("walk away")) {
-    throw new Error("letter must keep its moment and its rule");
+  // The moment and the full rule (why / falsifier / exit) are the
+  // lesson; dropping any leg of it would gut the entry.
+  for (const required of [
+    "whitepaper",
+    "write why",
+    "prove you wrong",
+    "walk away",
+  ]) {
+    if (!text.includes(required)) {
+      throw new Error(`letter must keep "${required}"`);
+    }
   }
   return length;
 }
