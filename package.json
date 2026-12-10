@@ -1,0 +1,1 @@
+{"description":"Writes one short letter to a future self about a crypto lesson.","name":"crypto-letter-to-future-self","private":true,"scripts":{"start":"node main.ts"},"type":"module","version":"1.0.0"}
